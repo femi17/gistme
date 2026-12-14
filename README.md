@@ -39,6 +39,8 @@ There is no build step, no backend and no API key.
 
 The first time, the wallet asks you to approve the site before it answers.
 
+Live demo: https://femi17.github.io/gistme/
+
 ## Deploy
 
 Any static host works. For GitHub Pages: push this folder to a repository, open **Settings → Pages**, and publish the `main` branch from the root.
