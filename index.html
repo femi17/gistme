@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>GistMe: paste the long version, get the gist</title>
+  <meta name="description" content="Paste an email, article or meeting notes and get a one-sentence gist, key points and next steps. Runs on your own AI account through AI Wallet.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1b2733;
+      --muted: #55636f;
+      --paper: #f6f8fa;
+      --card: #ffffff;
+      --rule: #d5dce3;
+      --marker: #ffe066;
+      --marker-ink: #1b2733;
+      --link: #2457d6;
+
+      --head: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+      --body: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+      /* AI Connect theme tokens */
+      --aic-font: var(--body);
+      --aic-ink: var(--ink);
+      --aic-surface: var(--card);
+      --aic-border: var(--rule);
+      --aic-accent: #1b2733;
+      --aic-accent-ink: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: #e8edf2;
+        --muted: #a3b0bc;
+        --paper: #11181f;
+        --card: #1a232c;
+        --rule: #2f3b46;
+        --link: #8fb0ff;
+        --aic-accent: #ffe066;
+        --aic-accent-ink: #1b2733;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 1.0625rem;
+      line-height: 1.6;
+    }
+
+    a { color: var(--link); }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--link);
+      outline-offset: 3px;
+    }
+
+    .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+
+    header.top { padding: 1.5rem 0 0; }
+    .wordmark {
+      font-family: var(--head);
+      font-weight: 700;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+    }
+
+    h1 {
+      font-family: var(--head);
+      font-weight: 700;
+      font-size: clamp(2.2rem, 6vw, 3.75rem);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 2.5rem 0 1rem;
+      max-width: 16ch;
+    }
+
+    .lede { max-width: 38rem; color: var(--muted); margin: 0 0 2.5rem; }
+
+    /* Before / after demo */
+    .demo {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 52rem) { .demo { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+    .panel h2 {
+      font-family: var(--head);
+      font-size: 1.05rem;
+      margin: 0 0 0.75rem;
+    }
+    .sample { font-size: 0.95rem; color: var(--muted); margin: 0; }
+    mark {
+      background: var(--marker);
+      color: var(--marker-ink);
+      padding: 0.05em 0.2em;
+      border-radius: 2px;
+    }
+    .result p { margin: 0 0 0.75rem; }
+    .result ul { margin: 0 0 0.75rem; padding-left: 1.2rem; }
+    .result li { margin-bottom: 0.25rem; }
+    .gist-line {
+      font-family: var(--head);
+      font-weight: 600;
+      font-size: 1.25rem;
+      line-height: 1.3;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+    button.copy {
+      font: inherit;
+      font-weight: 600;
+      color: var(--ink);
+      background: transparent;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+    }
+    button.copy:hover { background: var(--marker); color: var(--marker-ink); border-color: var(--marker-ink); }
+    #copy-status { font-size: 0.9rem; color: var(--muted); }
+
+    /* Live tool */
+    .tool { margin: 3.5rem 0 0; }
+    .tool h2 {
+      font-family: var(--head);
+      font-size: 1.75rem;
+      letter-spacing: -0.015em;
+      margin: 0 0 0.5rem;
+    }
+    .tool > p { margin: 0 0 1.25rem; max-width: 38rem; color: var(--muted); }
+    .chat-wrap { min-height: 32rem; }
+
+    /* Fine print */
+    .notes {
+      margin: 3.5rem 0 0;
+      padding: 1.5rem 0 3rem;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+      gap: 1.5rem;
+      font-size: 0.95rem;
+    }
+    .notes h3 { font-family: var(--head); font-size: 1rem; margin: 0 0 0.35rem; }
+    .notes p { margin: 0; color: var(--muted); }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1/dist/aiconnect-elements.js" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <span class="wordmark">GistMe</span>
+    </header>
+
+    <main>
+      <h1>Paste the long version. Get the gist.</h1>
+      <p class="lede">
+        Emails, articles, meeting notes: paste the text and GistMe gives you one sentence,
+        the key points, and what to do next.
+      </p>
+
+      <section class="demo" aria-label="Example">
+        <div class="panel">
+          <h2>Example input</h2>
+          <p class="sample" id="sample">
+            Hi all, quick recap of Thursday&rsquo;s call. We spent most of the hour on the checkout
+            redesign, and honestly the first half was people re-stating the problem. The part that
+            matters: we&rsquo;re <mark>moving the launch from 3 March to 17 March</mark> because the
+            <mark>payment provider needs two more weeks</mark> to approve our account. Design is mostly
+            done; <mark>Kemi still owes the mobile mockups</mark>. <mark>Tunde will check with legal</mark>
+            about the new refund wording. We also talked about the holiday rota, the old blog, and
+            whether to rename the project, but nothing was decided there.
+            Please <mark>send me your blockers by Tuesday</mark> so I can update the board.
+          </p>
+          <div class="actions">
+            <button class="copy" id="copy" type="button">Copy this example</button>
+            <span id="copy-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="panel result">
+          <h2>What GistMe gives you</h2>
+          <p class="gist-line">The launch slips two weeks to 17 March while the payment provider approves our account.</p>
+          <ul>
+            <li>Design is mostly done; mobile mockups are still missing.</li>
+            <li>Legal is checking the new refund wording.</li>
+            <li>Holiday rota, blog and renaming were discussed but not decided.</li>
+          </ul>
+          <p><strong>Do next:</strong> send your blockers by Tuesday.</p>
+        </div>
+      </section>
+
+      <section class="tool" id="try">
+        <h2>Try it on your own text</h2>
+        <p>
+          Paste text into the box. GistMe answers on your own AI account through the
+          AI Wallet browser extension, so there is nothing to sign up for here.
+        </p>
+        <div class="chat-wrap">
+          <aiconnect-chat variant="inline" credit
+            system="You are GistMe. Turn whatever the visitor pastes into a short, faithful summary. Reply in this shape. First, a line starting with 'Gist:' followed by one sentence of at most 25 words. Second, a line 'Key points:' followed by 3 to 5 short bullets. Third, a line 'Do next:' listing action items and deadlines, but only if the text contains any; otherwise leave this part out. Use only what is in the pasted text and never invent facts. If the visitor pastes a link instead of text, say you cannot open links and ask them to paste the text itself. If asked for anything other than summarising, say you only make gists. Reply in the language of the pasted text."></aiconnect-chat>
+        </div>
+        <noscript><p>GistMe needs JavaScript to load the chat.</p></noscript>
+      </section>
+
+      <section class="notes" aria-label="About this project">
+        <div>
+          <h3>Needs AI Wallet</h3>
+          <p>
+            Install <a href="https://chromewebstore.google.com/detail/ai-wallet/gkmgamdkmlidbjfmheeghkcjdofdafge">AI Wallet for Chrome</a>
+            or <a href="https://addons.mozilla.org/en-US/firefox/addon/ai-wallet/">Firefox</a>
+            and connect an AI account. The chat shows the steps if the wallet is missing.
+          </p>
+        </div>
+        <div>
+          <h3>Text only</h3>
+          <p>GistMe cannot open links. Paste the text you want summarised.</p>
+        </div>
+        <div>
+          <h3>Built with AI Connect</h3>
+          <p>
+            A small demo of the open source
+            <a href="https://github.com/tensorpass/aiconnect">AI Connect SDK</a>:
+            one script tag, one element, no server.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var button = document.getElementById('copy');
+      var status = document.getElementById('copy-status');
+      var sample = document.getElementById('sample');
+
+      button.addEventListener('click', function () {
+        var text = sample.textContent.replace(/\s+/g, ' ').trim();
+        if (!navigator.clipboard) {
+          status.textContent = 'Select the example text and copy it yourself.';
+          return;
+        }
+        navigator.clipboard.writeText(text).then(
+          function () { status.textContent = 'Copied. Paste it into the box below.'; },
+          function () { status.textContent = 'Could not copy. Select the example text and copy it yourself.'; }
+        );
+      });
+    })();
+  </script>
+</body>
+</html>
